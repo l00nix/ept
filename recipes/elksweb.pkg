@@ -1,7 +1,7 @@
 # elksweb: direct graphics browser and WebNX Nano-X client
 DESC="Graphical web browser and Nano-X client"
 GIT=https://github.com/l00nix/ELKSWeb.git
-BRANCH=main
+BRANCH=dev/0.7.5dev
 STABLE_TAG=v0.7
 # Pin the exact client subset tested with this release; no Nano-X server is built.
 BUILD="set -e
@@ -10,12 +10,23 @@ curl -fL https://github.com/l00nix/ELKSWeb/releases/download/v0.6/Microwindows-c
 echo 'c56af8127e1abbc5fb4518f8a0995f681ec23e5df018d8e602e2d78b492a5dd1  build/ept-deps/client.tar.gz' | sha256sum -c -
 tar xzf build/ept-deps/client.tar.gz -C build/ept-deps
 ELKSWEB_ELKS=$ELKS MWDIR=build/ept-deps/microwindows-client sh toolchain/build-external.sh
-sh toolchain/stage-web-data.sh build/ept-root
+# Stable 0.7 predates the helper; keep both source trees buildable.
+if test -f toolchain/stage-runtime.sh; then
+    sh toolchain/stage-runtime.sh build/ept-root
+else
+    sh toolchain/stage-web-data.sh build/ept-root
+fi
+mkdir -p build/ept-root/bin
+cp build/elksweb build/ept-root/bin/elksweb
+cp build/nanox/webnx build/ept-root/bin/webnx
 cp share/license.txt build/ept-root/lib/web/license.txt
 cat build/ept-deps/microwindows-client/LICENSE >> build/ept-root/lib/web/license.txt
 cp share/logo-source.txt build/ept-root/lib/web/logo-src.txt
 cp docs/NANOX-EXPERIMENT.md build/ept-root/lib/web/nanox.txt
-cp docs/RELEASE-0.7.md build/ept-root/lib/web/readme.txt"
-FILES="build/elksweb:/bin/elksweb
-build/nanox/webnx:/bin/webnx
+if test -f docs/RELEASE-0.7.5dev.md; then
+    cp docs/RELEASE-0.7.5dev.md build/ept-root/lib/web/readme.txt
+else
+    cp docs/RELEASE-0.7.md build/ept-root/lib/web/readme.txt
+fi"
+FILES="build/ept-root/bin:/bin
 build/ept-root/lib:/lib"
