@@ -6,6 +6,4 @@ FILES="build/elxstat:/bin/elxstat
 build/elxbat:/bin/elxbat
 build/elxctl:/bin/elxctl
 build/elxdash:/bin/elxdash
-LICENSE:/lib/elxtools/copying
-docs/FONT-LICENSE:/lib/elxtools/font.lic
-USAGE.TXT:/lib/elxtools/usage.txt"
+man/elxtools.1:/lib/man1/elxtools.1"

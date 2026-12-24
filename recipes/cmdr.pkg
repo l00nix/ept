@@ -5,5 +5,4 @@ REPLACES="elks"
 GIT=https://github.com/l00nix/ELKS-cmdr.git
 BUILD='ELKS="$ELKS" sh build.sh'
 FILES="build/cmdr:/bin/cmdr
-COPYING:/lib/cmdr/copying
-USAGE.TXT:/lib/cmdr/usage.txt"
+man/cmdr.1:/lib/man1/cmdr.1"

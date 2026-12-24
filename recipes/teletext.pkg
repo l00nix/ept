@@ -3,7 +3,4 @@ DESC="Teletext viewer for 40x25 colour text mode"
 GIT=https://github.com/l00nix/teletext.git
 BUILD='TOPDIR="$ELKS" sh build.sh'
 FILES="build/teletext:/bin/teletext
-README.txt:/lib/teletext/readme.txt
-SERVICES.txt:/lib/teletext/services.txt
-COPYING:/lib/teletext/copying
-NOTICES.txt:/lib/teletext/notices.txt"
+man/teletext.1:/lib/man1/teletext.1"
