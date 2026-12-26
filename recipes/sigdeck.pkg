@@ -1,7 +1,8 @@
-DESC="Browse Modland; play MOD/VGM/VGZ/WAV: PC speaker, Sound Blaster, OPL2, Tandy PSG, PC-98"
+DESC="Browse and play music"
 GIT=https://github.com/astrobleem/signaldeck.git
 BRANCH=main
-BUILD='make ELKS="$ELKS" EPT_83=2'
+REPLACES="signaldeck"
+BUILD='make ELKS="$ELKS" EPT_83=2 all eptnames/sdtandy eptnames/focusmid'
 FILES="eptnames/sigdeck:/bin/sigdeck
 eptnames/modbrows:/bin/modbrows
 eptnames/unvgz:/bin/unvgz
@@ -12,4 +13,8 @@ eptnames/playpcm:/bin/playpcm
 eptnames/playopl2:/bin/playopl2
 eptnames/play26k:/bin/play26k
 eptnames/playtand:/bin/playtand
+eptnames/playmidi:/bin/playmidi
+eptnames/playgus:/bin/playgus
+eptnames/sdtandy:/bin/sdtandy
+eptnames/focusmid:/bin/focusmid
 man/sigdeck.1:/lib/man1/sigdeck.1"
