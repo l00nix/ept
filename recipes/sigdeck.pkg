@@ -1,7 +1,6 @@
 DESC="Browse and play music"
 GIT=https://github.com/astrobleem/signaldeck.git
 BRANCH=main
-REPLACES="signaldeck"
 BUILD='make ELKS="$ELKS" EPT_83=2 all eptnames/sdtandy eptnames/focusmid'
 FILES="eptnames/sigdeck:/bin/sigdeck
 eptnames/modbrows:/bin/modbrows
