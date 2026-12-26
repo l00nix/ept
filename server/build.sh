@@ -61,6 +61,7 @@ BUILD_TIMEOUT=${BUILD_TIMEOUT:-3600}	# seconds one sandbox may run
 BUILD_MEMORY=${BUILD_MEMORY:-2g}
 BUILD_CPUS=${BUILD_CPUS:-2}
 BUILD_TMP=${BUILD_TMP:-1g}		# size of the sandbox's /tmp, in memory
+SANDBOX_RUNTIME=${SANDBOX_RUNTIME:-}	# e.g. runsc (gVisor): sandboxes get their own kernel
 OUT_LIMIT=${OUT_LIMIT:-67108864}	# bytes one package may publish
 FETCH_LIMIT=${FETCH_LIMIT:-268435456}	# bytes one FETCH download may have
 export ELKS
@@ -107,7 +108,7 @@ sandbox()
 	shift 3
 	name=ept-sandbox-$label-$$
 	docker rm -f "$name" > /dev/null 2>&1
-	timeout "$BUILD_TIMEOUT" docker run --rm --init --name "$name" \
+	timeout "$BUILD_TIMEOUT" docker run --rm --init --name "$name" ${SANDBOX_RUNTIME:+--runtime "$SANDBOX_RUNTIME"} \
 		--network none --cap-drop ALL --security-opt no-new-privileges \
 		--user "$SANDBOX_UID:$SANDBOX_UID" --read-only \
 		--tmpfs "/tmp:rw,exec,nosuid,nodev,size=$BUILD_TMP" \
