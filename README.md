@@ -33,7 +33,7 @@ Install 11K, 2 files (396K, 11 files free)? [Y/n]
 
 `-n` uses the nightly builds: development builds of each project's latest code, rebuilt as it changes, for developers and the people testing for them. They can be unfinished or broken, and most users never need them. A package installed with `-n` stays on the nightly channel for `update` until it is installed again without `-n`.
 
-`install` with a path (anything with a `/` in it, like `bin/ls` or `/bin/ls`) installs that file of ELKS itself, from a build of ELKS's latest code that the repository keeps (all of ELKS's own programs and files, as on its hard disk images). It replaces the file in place and keeps its mode (new files under `bin/` are executable), without asking and without recording it: ELKS's files belong to no package, so `list`, `update` and `remove` leave them alone. It is a quick way to get a fix from ELKS's latest code without writing a new image. Packages and paths can be mixed in one command, and paths alone fetch no package list. `-n` makes no difference for paths.
+`install` with a path (anything with a `/` in it, like `bin/ls` or `/bin/ls`) installs that file of ELKS itself, from a build of ELKS's latest code that the repository keeps (all of ELKS's own programs and files, as on its hard disk images). First it fetches each path's MD5 and size, which also refuses a path the repository does not have before anything changes; the sizes go into the one question `install` asks, together with any packages. The file is then downloaded and checked against its MD5 and size like a package's, and replaces the old one in place, keeping its mode (new files under `bin/` are executable). It is not recorded: ELKS's files belong to no package, so `list`, `update` and `remove` leave them alone. It is a quick way to get a fix from ELKS's latest code without writing a new image. Packages and paths can be mixed in one command, and paths alone fetch no package list. `-n` makes no difference for paths.
 
 While a file downloads, a bar fills with one `#` per sixteenth of it. Files a new version no longer has are deleted. A file belongs to the package that installed it last, so removing one package never deletes a file another package has taken over.
 
@@ -116,7 +116,7 @@ A package is also refused if it would install a file that another package instal
 
 `eptrepo remove` takes packages out of `<repo>` and its `nightly/`, and makes both indexes again. Deleting a recipe does not unpublish its package; on the build server run `ept-build remove <name>` after the deletion is pushed, which also drops the builder's clone and log. `ept list` then shows the package as gone (`-`) for anyone who has it installed; their copy keeps working until `ept remove`.
 
-`eptrepo tree` publishes a directory as plain files in `<dest>`, replacing it once complete; the builder uses it for ELKS's own files in `<repo>/elks`. Symlinks, names and files are treated as for `add`.
+`eptrepo tree` publishes a directory as plain files in `<dest>`, replacing it once complete; the builder uses it for ELKS's own files in `<repo>/elks`. Symlinks, names and files are treated as for `add`. Each file's MD5 and size go in `<dest>/.sum/<path>`, as `<md5> <size>`, which ept checks the file against.
 
 `eptrepo index` builds the list from whatever is in `pool/`, so a package can also be maintained by hand: copy the files to `pool/<name>/`, write `pool/<name>/VERSION` (and `DESC` if you like), and run `eptrepo index <repo>`.
 
@@ -172,7 +172,7 @@ Builds run the projects' own code, so each one runs in a throwaway sandbox conta
 
 It sees only its own fresh copy of the project and, read-only, the ELKS tree and toolchain: not the repository, not the builder's git clones, not other packages. Its files are then collected by a second sandbox, so a build cannot publish anything from outside its sandbox. A malicious project can still publish a bad build of its own package, but nothing more.
 
-For `ept install <path>`, the builder also builds the whole of ELKS (every application, as for its hard disk images) whenever ELKS changes. It is built and collected in sandboxes like a package, held to the same size limit, and published by `eptrepo tree` as plain files in `<repo>/elks/`, e.g. `<repo>/elks/bin/ls`.
+For `ept install <path>`, the builder also builds the whole of ELKS (every application, as for its hard disk images) whenever ELKS changes. It is built and collected in sandboxes like a package, held to the same size limit, and published by `eptrepo tree` as plain files in `<repo>/elks/`, e.g. `<repo>/elks/bin/ls`, with their MD5s and sizes in `<repo>/elks/.sum/`.
 
 A build that needs files from the internet lists them in `FETCH` as `<url> <sha256> <path>`. The builder downloads them over https, refuses one whose SHA-256 differs, and puts them at `<path>` in the checkout before the build starts:
 

@@ -134,7 +134,8 @@ update_elkstree()
 	tc=$(toolchain)
 	cur=${tc##*/}
 	[ -n "$cur" ] && [ -d "$tc/elks" ] || return 1
-	[ "$(cat "$WORK/elkstree.commit" 2>/dev/null)" = "$cur" ] && [ -d "$REPO/elks" ] && return 0
+	# up to date, unless published before it had checksums (.sum)
+	[ "$(cat "$WORK/elkstree.commit" 2>/dev/null)" = "$cur" ] && [ -d "$REPO/elks/.sum" ] && return 0
 	new=$WORK/elkstree
 	wipe "$new" || return 1
 	cp -a "$tc/elks" "$new" || return 1
@@ -177,7 +178,7 @@ update_elkstree()
 	echo "$cur" > "$WORK/elkstree.commit"
 	wipe "$new"
 	wipe "$out"
-	log "ELKS ${cur:0:7} files published: $(find "$REPO/elks" -type f | wc -l) files"
+	log "ELKS ${cur:0:7} files published: $(find "$REPO/elks" -path "$REPO/elks/.sum" -prune -o -type f -print | wc -l) files"
 }
 
 # Make sure sandboxes can be started and see $WORK where this script does

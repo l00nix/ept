@@ -37,7 +37,8 @@
 # tree publishes the files of <dir> as plain files in <dest>, replacing it
 # when complete: ELKS's own files for "ept install bin/ls", in <repo>/elks.
 # As with add, a symlink becomes a copy of its target inside <dir>, and names
-# and files that cannot be published are reported and left out.
+# and files that cannot be published are reported and left out. Each file's
+# "<md5> <size>" is in <dest>/.sum/<path>.
 # html writes <repo>/index.html, a home page with instructions and the
 # packages of <repo> and <repo>/nightly. EPT_URL is the address it gives for
 # the repository, default http://ept-repo.com. From a <recipes> directory
@@ -147,10 +148,19 @@ tree()
 	dropbad
 	[ -s "$stage.bad" ] && echo "eptrepo: `wc -l < "$stage.bad" | tr -d ' '` files skipped" >&2
 	[ "`find "$stage" -type f | head -1`" ] || die "$src: no files to publish"
+	# .sum/<path>: "<md5> <size>" of each file, which ept checks it against (any
+	# .sum the tree brings is replaced; dropnames left only plain names to list)
+	rm -rf "$stage/.sum"
+	(cd "$stage" && find . -type f) > "$stage.list"
+	while IFS= read -r f; do
+		f=${f#./}
+		mkdir -p "$stage/.sum/`dirname "$f"`"
+		echo "`md5sum < "$stage/$f" | cut -c1-32` `wc -c < "$stage/$f" | tr -d ' '`" > "$stage/.sum/$f"
+	done < "$stage.list"
 	chmod -R u=rwX,go=rX "$stage"
 	[ ! -d "$dest" ] || mv "$dest" "$stage.old"
 	mv "$stage" "$dest"
-	echo "$dest: `find "$dest" -type f | wc -l | tr -d ' '` files"
+	echo "$dest: `find "$dest" -path "$dest/.sum" -prune -o -type f -print | wc -l | tr -d ' '` files"
 }
 
 # note <message>: report a file that cannot be published

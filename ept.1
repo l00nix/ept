@@ -35,8 +35,9 @@ needed next to what is free, and asks once. Only files that changed
 are downloaded. Scripts answer with: echo | ept install \fIpkg\fR
 .IP
 A \fIpath\fR (anything with a /, as bin/ls) is a file of ELKS itself,
-from a build of ELKS's latest code: it replaces the file, keeping its
-mode, without asking and without recording it.
+from a build of ELKS's latest code. Its size is in the one question, it
+is checked like a package's file, and it replaces the old file, keeping
+its mode, without being recorded.
 .TP
 .B update
 Update everything installed, each package from the channel it was

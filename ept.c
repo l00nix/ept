@@ -731,7 +731,7 @@ static void selfupdate(void)
     fresh = 0;
     if (install("ept") == 0) {
         if (got)
-            out("ept is updated: run the command again\n");
+            out("ept updated: run it again\n");
         else                            /* what it has is this one */
             say("no newer ept in ", repos[0]);
     }
@@ -783,7 +783,7 @@ static int update(void)
         } else if (quiet && notfound)
             none++;
         else if (listing && access(idx, 0) == 0) {
-            out("Showing the saved package list\n");
+            out("Using the saved package list\n");
             LIVE |= 1 << i;
         } else if (nrepo > 1)
             say("skipping ", repos[i]);
@@ -1128,6 +1128,30 @@ static void mkparents(void)
     strcpy(strrchr(tmp, '/') + 1, "ept~");
 }
 
+/* download rpath and put it at dest (a path on ELKS), checked against its size
+ * and md5; mode < 0 keeps the old file's (a new one in /bin is executable) */
+static int putfile(char *dest, char *size, char *sum, int mode)
+{
+    struct stat st;
+
+    out("  ");
+    out(dest);
+    out("\n");
+    strcpy(path, ROOT);
+    strcat(path, dest);
+    mkparents();
+    if (mode < 0) {
+        mode = strncmp(dest, "/bin/", 5) ? 0644 : 0755;
+        if (stat(path, &st) == 0)
+            mode = st.st_mode & 07777;
+    }
+    if (fetch(rpath, tmp, atoun(size, 10), sum) != 0 || replace(tmp, path) != 0)
+        return 1;
+    chmod(path, mode);
+    out("\n");
+    return 0;
+}
+
 /* download and install one file of the package */
 static void fileline(char *s)
 {
@@ -1171,12 +1195,6 @@ static void fileline(char *s)
         out(*chan ? " (nightly)\n" : "\n");
     }
 #endif
-    out("  ");
-    out(f[5]);
-    out("\n");
-    strcpy(path, ROOT);
-    strcat(path, f[5]);
-    mkparents();
 #ifdef TINY
     strcpy(rpath, "/pool/");
 #else
@@ -1185,13 +1203,8 @@ static void fileline(char *s)
 #endif
     strcat(rpath, pkg);
     strcat(rpath, f[5]);
-    if (fetch(rpath, tmp, atoun(f[3], 10), f[2]) != 0
-            || replace(tmp, path) != 0) {
+    if (putfile(f[5], f[3], f[2], atoun(f[4], 8)) != 0)
         bad = 1;
-        return;
-    }
-    chmod(path, atoun(f[4], 8));
-    out("\n");
 }
 
 /* is d one of the files just installed? (only if they all fitted in newf) */
@@ -1417,40 +1430,63 @@ static int upall(void)
 }
 #endif
 
-/* ept install <path>: ELKS's own file, from <repo>/elks/<path> (a build of
- * ELKS's latest code), over the old one. It is not recorded: ELKS's files
- * belong to no package. The old file's mode is kept */
-static int getfile(char *name)
+/* ept install <path>: ELKS's own files, from <repo>/elks/<path> (a build of
+ * ELKS's latest code), over the old ones. They are not recorded: ELKS's files
+ * belong to no package. <repo>/elks/.sum/<path> has each one's "md5 size" */
+static char fsums[1024];        /* "<path> <md5> <size>" of each, NUL separated */
+static unsigned nfsums;
+
+static void sumline(char *s)
 {
-    struct stat st;
-    int mode;
+    if (split(s) == 2) {
+        strcat(path, " ");
+        strcat(path, f[0]);
+        strcat(path, " ");
+        strcat(path, f[1]);
+    }
+}
+
+/* fetch the md5 and size of ELKS's file <name>, for the question and the download */
+static int sumof(char *name)
+{
+    unsigned n;
 
     if (*name == '/')
         name++;
-    mode = strncmp(name, "bin/", 4) ? 0644 : 0755;
-    strcpy(rpath, "/elks/");
+    strcpy(rpath, "/elks/.sum/");
     strcat(rpath, name);
-    if (badpath(rpath + 5)) {
+    if (badpath(rpath + 10)) {
         say(MSG("bad path: ", "e8 "), name);
         return 1;
     }
-    strcpy(path, ROOT);
-    strcat(path, rpath + 5);
-    mkparents();
-    if (stat(path, &st) == 0)
-        mode = st.st_mode & 07777;
-#ifdef TINY
-    out("...\n");
-#else
-    setrepo(0);                         /* the primary repository */
-    out("Installing ");
-    out(rpath + 5);
-    out(" from ELKS\n");
-#endif
-    if (fetch(rpath, tmp, -1, NULL) != 0 || replace(tmp, path) != 0)
+    mkdir(DIR, 0755);                   /* (the repository in use is still the primary) */
+    if (fetch(rpath, DBNEW, -1, NULL) != 0)
         return 1;
-    chmod(path, mode);
+    strcpy(path, name);
+    eachline(DBNEW, sumline);
+    unlink(DBNEW);
+    n = strlen(path) + 1;
+    if (split(strcpy(tmp, path)) != 3 || strlen(f[1]) != 32 || nfsums + n > sizeof(fsums)) {
+        say(MSG("server error", "e3"), "");    /* no checksum, or too many files */
+        return 1;
+    }
+    memcpy(fsums + nfsums, path, n);
+    nfsums += n;
+    total += kb(f[2]);
+    nfiles++;
     return 0;
+}
+
+/* download and install ELKS's file of a "<path> <md5> <size>" entry */
+static int getfile(char *e)
+{
+    split(e);
+    strcpy(rpath, "/elks/");
+    strcat(rpath, f[0]);
+#ifndef TINY
+    setrepo(0);                         /* the primary repository */
+#endif
+    return putfile(rpath + 5, f[2], f[1], -1);
 }
 
 int main(int argc, char **argv)
@@ -1485,8 +1521,7 @@ int main(int argc, char **argv)
         out("ept " VERSION "\n"
             "usage: ept list [-n]\n"
             "       ept search [-n] [<text>]\n"
-            "       ept install [-n] [-r] <pkgs>\n"
-            "       ept install <path>      (ELKS's own, e.g. bin/ls)\n"
+            "       ept install [-n] [-r] <pkgs|paths>\n"
             "       ept update\n"
             "       ept remove <pkgs>\n");
         return 1;
@@ -1500,14 +1535,14 @@ int main(int argc, char **argv)
 #ifndef TINY
     readcfg();
 #endif
-    if (argv[1][0] == 'i') {            /* ELKS's files first: they need no package list */
+    if (argv[1][0] == 'i') {            /* ELKS's files: their sizes, for the question */
         for (i = j = 2; i < argc; i++)
-            if (strchr(argv[i], '/'))
-                rc |= getfile(argv[i]);
-            else
+            if (!strchr(argv[i], '/'))
                 argv[j++] = argv[i];
+            else if (sumof(argv[i]) != 0)
+                return 1;
         if ((argc = j) == 2)
-            return rc;
+            goto ask;                   /* only files: no package list needed */
     }
 #ifdef TINY
     out("...\n");                       /* fetching the package list */
@@ -1548,8 +1583,13 @@ int main(int argc, char **argv)
         }
 #endif
     }
-    if (total && !ask())
+ask:
+    if (nfiles && !ask())
         return rc;
+    for (j = 0; j < nfsums; j += i) {
+        i = strlen(fsums + j) + 1;      /* before getfile() splits the entry */
+        rc |= getfile(fsums + j);
+    }
     for (i = 2; i < argc; i++) {
 #ifndef TINY
         if (argv == ups)

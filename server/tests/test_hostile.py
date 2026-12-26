@@ -1,6 +1,7 @@
 """Hostile input to the builder and eptrepo, which run as root: recipes must
 be read without running anything in them, and a package's file names must not
 make eptrepo touch files outside the package. Needs only bash."""
+import hashlib
 import os
 import shlex
 import subprocess
@@ -143,11 +144,21 @@ class TreeTests(unittest.TestCase):
             dest = root / 'repo' / 'elks'
             dest.mkdir(parents=True)
             (dest / 'old').write_text('replaced\n')
+            (src / '.sum' / 'bin').mkdir(parents=True)                  # a forged checksum
+            (src / '.sum' / 'bin' / 'ps').write_text('0' * 32 + ' 3\n')
             result = subprocess.run([EPTREPO, 'tree', str(src), str(dest)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(str((outside / 'victim').readlink()), '/payload')
-            files = sorted(str(p.relative_to(dest)) for p in dest.rglob('*') if p.is_file())
+            files = sorted(str(p.relative_to(dest)) for p in dest.rglob('*')
+                           if p.is_file() and '.sum' not in p.parts)
             self.assertEqual(files, ['bin/abs', 'bin/ps', 'bin/uptime', 'etc/passwd', 'payload'])
+            # each file's "<md5> <size>" in .sum/, the forged one replaced
+            for f in files:
+                data = (dest / f).read_bytes()
+                self.assertEqual((dest / '.sum' / f).read_text(),
+                                 '%s %d\n' % (hashlib.md5(data).hexdigest(), len(data)), f)
+            sums = sorted(str(p.relative_to(dest / '.sum')) for p in (dest / '.sum').rglob('*') if p.is_file())
+            self.assertEqual(sums, files)
             self.assertEqual((dest / 'bin' / 'uptime').read_text(), 'ps\n')
             self.assertEqual((dest / 'bin' / 'abs').read_text(), 'elks passwd\n')
             self.assertFalse([p for p in dest.rglob('*') if p.is_symlink()])
