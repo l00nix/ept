@@ -124,7 +124,7 @@ A package is also refused if it would install a file that another package instal
 
 ### Adding a package
 
-Open a pull request that adds `recipes/<name>.pkg`, a few lines of shell:
+Open a pull request that adds `recipes/<name>.pkg`, a few `KEY=value` lines:
 
 ```
 DESC="Says hello"
@@ -133,6 +133,7 @@ BUILD='ELKS="$ELKS" sh build.sh'
 FILES="build/hello:/bin/hello"
 ```
 
+- The builder reads a recipe, it never runs it. Only the fields listed at the top of `server/build.sh` are allowed, each set once; a value is a plain word or is quoted (`"..."` or `'...'`, which may span lines), and is taken as written. Only `BUILD` may contain `$`, and none may contain `` ` `` or `\`. `GIT` must be an `https://` URL. A recipe the builder cannot read is refused, and its log says which line.
 - `BUILD` runs in the checkout with the ELKS tree in `$ELKS` and `ia16-elf-gcc` on the path. It runs offline: list anything it has to download in `FETCH` (see below).
 - `FILES` maps what the build made to where it goes on ELKS. Keep file names 8.3, so they work on FAT. A file another package or ELKS already installs is refused unless `REPLACES` names that package (or `elks`).
 - Think small. Install as few files as you can and give commands names users would guess. Use what ELKS already has rather than adding helpers. Many people run ELKS from floppies, where every file costs blocks and inodes.
@@ -170,7 +171,9 @@ Builds run the projects' own code, so each one runs in a throwaway sandbox conta
 - a read-only system and a private `/tmp`
 - limits on memory, CPUs, processes and time
 
-It sees only its own fresh copy of the project and, read-only, the ELKS tree and toolchain: not the repository, not the builder's git clones, not other packages. Its files are then collected by a second sandbox, so a build cannot publish anything from outside its sandbox. A malicious project can still publish a bad build of its own package, but nothing more.
+It sees only its own fresh copy of the project and, read-only, the ELKS tree and toolchain: not the repository, not the builder's git clones, not other packages. The copy is checked out in a sandbox too, and its files are then collected by another, so a build cannot publish anything from outside its sandbox. A malicious project can still publish a bad build of its own package, but nothing more.
+
+Outside the sandboxes the builder never runs anything of a project: it reads recipes rather than running them, and runs git with no hooks or other settings of its own, over https only, checking every object it receives.
 
 For `ept install <path>`, the builder also builds the whole of ELKS (every application, as for its hard disk images) whenever ELKS changes. It is built and collected in sandboxes like a package, held to the same size limit, and published by `eptrepo tree` as plain files in `<repo>/elks/`, e.g. `<repo>/elks/bin/ls`, with their MD5s and sizes in `<repo>/elks/.sum/`.
 

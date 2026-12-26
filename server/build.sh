@@ -10,8 +10,11 @@
 #                           recipe that was deleted (a recipe still there
 #                           publishes it again on the next build)
 #
-# Each /recipes/<name>.pkg is a shell fragment that sets:
-#   GIT     git URL of the project
+# Each /recipes/<name>.pkg sets these fields as KEY=value lines (and comments).
+# The builder reads a recipe and never runs it (read_recipe): a value is a word
+# or is in "..." or '...', which may span lines; nothing in it is expanded, and
+# only BUILD, which runs in the sandbox, may contain $.
+#   GIT     https:// URL of the project
 #   BUILD   command that builds it, run in the checkout
 #   FILES   "built-file:/install/path ..." pairs; a directory on the left
 #           installs everything in it below the path, e.g. "include:/usr/include"
@@ -39,13 +42,17 @@
 #                     pre-release tags (v0.5dev2, v1.0-rc1, ...) are never stable
 #   nightly version = short hash of the branch head (7 characters)
 #
-# Sandbox: code from the projects (BUILD, and the ELKS libc build) only runs in
+# Sandbox: code from the projects (BUILD, and ELKS's own builds) only runs in
 # a throwaway container of $IMAGE (see sandbox()): no network, no capabilities,
 # an unprivileged user, a read-only system, and nothing of the host but its own
-# fresh checkout and, read-only, the ELKS tree and toolchain. Git, downloads and
-# publishing happen out here and never run project code. The builder starts
-# those containers through the Docker socket, so $WORK must be mounted at the
-# same path on the host as in this container.
+# fresh checkout and, read-only, the ELKS tree and toolchain. The checkout
+# itself, where git writes the project's files, and the collecting of what a
+# build made are sandboxes too. Out here the builder only fetches (git over
+# https with every object checked, no hooks; FETCH over https) and publishes
+# with eptrepo, and never runs project code. SANDBOX_RUNTIME=runsc runs the
+# sandboxes under gVisor. The builder starts those containers through the
+# Docker socket, so $WORK must be mounted at the same path on the host as in
+# this container.
 
 REPO=${REPO:-/repo}
 WORK=${WORK:-/work}
