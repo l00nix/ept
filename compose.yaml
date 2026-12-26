@@ -33,6 +33,7 @@ services:
       RECIPES_SUBDIR: recipes
       WORK: ${EPT_WORK:-/srv/ept-work}
       IMAGE: ept-builder
+      SANDBOX_RUNTIME: ${SANDBOX_RUNTIME:-} # runsc runs the sandboxes under gVisor (see README)
     volumes:
       - repo:/repo
       - ${EPT_WORK:-/srv/ept-work}:${EPT_WORK:-/srv/ept-work}

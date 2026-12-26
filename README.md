@@ -181,6 +181,13 @@ FETCH="https://example.org/lib-1.0.tar.gz 3f2a...e9 deps/lib.tar.gz"
 BUILD="tar xzf deps/lib.tar.gz -C deps && make"
 ```
 
+For more isolation, the sandboxes can run under [gVisor](https://gvisor.dev), which gives each one its own kernel, so a kernel exploit in a build does not reach the host's. Builds take about 1.5 to 2 times as long. Install `runsc` from gVisor's apt repository, register it with Docker with its network turned off (sandboxes have none anyway), restart Docker, and set `SANDBOX_RUNTIME=runsc` in the stack's `.env`:
+
+```
+{ "runtimes": { "runsc": { "path": "/usr/bin/runsc", "runtimeArgs": ["--network=none"] } } }
+```
+(`/etc/docker/daemon.json`). `docker run --rm --runtime=runsc --network none alpine echo ok` checks it works.
+
 The builder starts the sandboxes through the Docker socket, which makes it as powerful as root on the host: keep the machine for this. Sandboxes mount parts of the work directory by their host path, so `EPT_WORK` (default `/srv/ept-work`) is a host directory mounted at the same path in the builder.
 
 ### Packages on a new ELKS image
