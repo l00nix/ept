@@ -1,4 +1,4 @@
-DESC="VCalc - terminal and CGA spreadsheet"
+DESC="VCalc - spreadsheet and charts for TTY/CGA/EGA/VGA"
 GIT=https://github.com/l00nix/vcalc.git
 BRANCH=elks
 STABLE=no
