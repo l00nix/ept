@@ -1,0 +1,7 @@
+DESC="VCalc - terminal and CGA spreadsheet"
+GIT=https://github.com/l00nix/vcalc.git
+BRANCH=elks
+STABLE=no
+BUILD="PATH=$WATCOM/binl64:$PATH make -f elks/Makefile TOPDIR=$ELKS"
+FILES="build/vcalc:/bin/vcalc
+elks/vcalc.1:/lib/man1/vcalc.1"
