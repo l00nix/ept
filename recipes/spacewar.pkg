@@ -1,4 +1,4 @@
-DESC="Spacewar - orbital duel for TTY, CGA, EGA and VGA"
+DESC="Spacewar - 1962 orbital duel for TTY/CGA/EGA/VGA"
 GIT=https://github.com/l00nix/spacewar.git
 STABLE=no
 BUILD="PATH=$WATCOM/binl64:$PATH make -f elks/Makefile TOPDIR=$ELKS"
