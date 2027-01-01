@@ -1,0 +1,6 @@
+DESC="Spacewar - solo or two-player orbital duel for TTY and CGA"
+GIT=https://github.com/l00nix/spacewar.git
+STABLE=no
+BUILD="PATH=$WATCOM/binl64:$PATH make -f elks/Makefile TOPDIR=$ELKS"
+FILES="build/spacewar:/bin/spacewar
+elks/spacewar.1:/lib/man1/spacewar.1"
